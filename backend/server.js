@@ -116,6 +116,96 @@ app.get('/api/salary-components', authenticateAndAttachUser, async (req, res) =>
     }
 });
 
+// --- PAYSLIP API ROUTES ---
+
+// GET a specific payslip by ID
+app.get('/api/payslips/:payslipId', authenticateAndAttachUser, async (req, res) => {
+    try {
+        const { tenantId } = req.user;
+        const { payslipId } = req.params;
+
+        if (!validator.isUUID(payslipId)) {
+            return res.status(400).json({ error: 'Invalid payslip ID format. Please provide a valid UUID.' });
+        }
+
+        const payslip = await Payslip.findOne({
+            where: { id: payslipId, tenantId },
+            include: [
+                {
+                    model: Employee,
+                    as: 'employee',
+                    attributes: ['id', 'first_name', 'last_name', 'email', 'job_title']
+                },
+                {
+                    model: PayrollRun,
+                    as: 'payrollRun',
+                    attributes: ['id', 'periodStart', 'periodEnd', 'paymentDate']
+                },
+                {
+                    model: PayslipItem,
+                    as: 'payslipItems',
+                    attributes: ['id', 'description', 'type', 'amount'],
+                    include: [{
+                        model: SalaryComponent,
+                        as: 'salaryComponent',
+                        attributes: ['id', 'name', 'type', 'category', 'component_code', 'payslip_display_order']
+                    }]
+                }
+            ],
+            order: [
+                [sequelize.literal('"payslipItems->salaryComponent"."payslip_display_order" ASC NULLS LAST')],
+                [{ model: PayslipItem, as: 'payslipItems' }, 'type', 'ASC'],
+                [{ model: PayslipItem, as: 'payslipItems' }, 'createdAt', 'ASC']
+            ]
+        });
+
+        if (!payslip) {
+            return res.status(404).json({ error: 'Payslip not found or access denied.' });
+        }
+        res.json(payslip);
+    } catch (error) {
+        console.error(`Error fetching payslip ${req.params.payslipId}:`, error);
+        res.status(500).json({ error: 'Failed to fetch payslip.' });
+    }
+});
+
+// GET all payslips for a specific employee
+app.get('/api/employees/:employeeId/payslips', authenticateAndAttachUser, async (req, res) => {
+    try {
+        const { tenantId } = req.user;
+        const { employeeId } = req.params;
+
+        if (!validator.isUUID(employeeId)) {
+            return res.status(400).json({ error: 'Invalid employee ID format. Please provide a valid UUID.' });
+        }
+
+        const employee = await Employee.findOne({ where: { id: employeeId, tenantId } });
+        if (!employee) {
+            return res.json([]);
+        }
+
+        const payslips = await Payslip.findAll({
+            where: { employeeId, tenantId },
+            include: [
+                {
+                    model: PayrollRun,
+                    as: 'payrollRun',
+                    attributes: ['id', 'periodEnd', 'paymentDate', 'status']
+                }
+            ],
+            order: [
+                [{ model: PayrollRun, as: 'payrollRun' }, 'periodEnd', 'DESC'],
+                ['createdAt', 'DESC']
+            ]
+        });
+
+        res.json(payslips);
+    } catch (error) {
+        console.error(`Error fetching payslips for employee ${req.params.employeeId}:`, error);
+        res.status(500).json({ error: 'Failed to fetch employee payslips.' });
+    }
+});
+
 // CREATE SALARY COMPONENT
 app.post('/api/salary-components', authenticateAndAttachUser, /* authorizeAdmin, */ async (req, res) => {
     try {
