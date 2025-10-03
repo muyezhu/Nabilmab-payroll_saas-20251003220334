@@ -8,7 +8,7 @@ module.exports = (sequelize, DataTypes) => {
       Payslip.belongsTo(models.PayrollRun, { foreignKey: 'payrollRunId', as: 'payrollRun' });
       Payslip.hasMany(models.PayslipItem, { foreignKey: 'payslipId', as: 'payslipItems' });
       Payslip.belongsTo(models.Employee, { foreignKey: 'employeeId', as: 'employee' }); // Added Employee association
-      // Payslip.belongsTo(models.Tenant, { foreignKey: 'tenantId', as: 'tenant' }); // Example for future
+      Payslip.belongsTo(models.Tenant, { foreignKey: 'tenantId', as: 'tenant' }); // Tenant association
     }
   }
 

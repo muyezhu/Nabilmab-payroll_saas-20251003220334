@@ -16,6 +16,12 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
       });
 
+      // SalaryComponent has many PayslipItems
+      SalaryComponent.hasMany(models.PayslipItem, { 
+        as: 'payslipItemsLinked', 
+        foreignKey: 'salaryComponentId' 
+      });
+
       // For components calculated as a percentage of another component
       // SalaryComponent.belongsTo(models.SalaryComponent, {
       //   foreignKey: 'basedOnComponentId',

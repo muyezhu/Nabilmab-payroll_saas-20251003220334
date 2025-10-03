@@ -52,9 +52,9 @@ module.exports = (sequelize, DataTypes) => {
         as: 'dependents',
       });
 
-      Employee.hasMany(models.Payslip, { // Added Payslip association
-        foreignKey: 'employeeId', // This is the foreign key in the Payslip model
-        as: 'payslips'        // Alias to access payslips from an employee instance
+      Employee.hasMany(models.Payslip, { 
+        as: 'payslips', 
+        foreignKey: 'employeeId' 
       });
     }
   }
